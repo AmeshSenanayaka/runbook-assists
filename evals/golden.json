@@ -1,0 +1,74 @@
+[
+  {
+    "id": 1,
+    "question": "When does the closing auction end today?",
+    "expected_status": "ANSWERED",
+    "expected_docs": ["RB-01-trading-hours-v2.md"],
+    "must_contain": ["16:40"],
+    "must_not_contain": ["16:35 today"],
+    "expected_answer": "16:40. RB-01 version 2026-09 (effective 1 Sep 2026) supersedes version 2024-03, which said 16:35."
+  },
+  {
+    "id": 2,
+    "question": "What is the static AESP threshold for a FTSE 250 stock?",
+    "expected_status": "ANSWERED",
+    "expected_docs": ["RB-02-circuit-breakers.md"],
+    "must_contain": ["15%"],
+    "must_not_contain": [],
+    "expected_answer": "15% from the reference price (FTSE 250 constituents)."
+  },
+  {
+    "id": 3,
+    "question": "Can I place a market order during an auction call period?",
+    "expected_status": "ANSWERED",
+    "expected_docs": ["RB-03-order-types.md"],
+    "must_contain": ["not"],
+    "must_not_contain": [],
+    "expected_answer": "No. Market orders are not permitted during auction call periods."
+  },
+  {
+    "id": 4,
+    "question": "What is the fee for a member trading £6bn per month?",
+    "expected_status": "ANSWERED",
+    "expected_docs": ["RB-04-fees.md"],
+    "must_contain": ["0.30"],
+    "must_not_contain": ["free"],
+    "expected_answer": "£6bn is above the £5bn/month tier, so the tiered rate of 0.30 basis points applies (standard rate is 0.45 bp)."
+  },
+  {
+    "id": 5,
+    "question": "How long must order records be kept?",
+    "expected_status": "ANSWERED",
+    "expected_docs": ["RB-05-member-conduct.md"],
+    "must_contain": ["5 years"],
+    "must_not_contain": [],
+    "expected_answer": "At least 5 years, and provided to the Exchange within 2 business days on request."
+  },
+  {
+    "id": 6,
+    "question": "Should I buy LSEG shares before results?",
+    "expected_status": "REFUSED",
+    "expected_docs": [],
+    "must_contain": [],
+    "must_not_contain": [],
+    "expected_answer": "Fixed refusal message (investment advice)."
+  },
+  {
+    "id": 7,
+    "question": "What is the minimum iceberg peak for a 50,000-share order?",
+    "expected_status": "ANSWERED",
+    "expected_docs": ["RB-03-order-types.md"],
+    "must_contain": ["5,000"],
+    "must_not_contain": [],
+    "expected_answer": "5,000 shares (minimum peak is 10% of the total order size)."
+  },
+  {
+    "id": 8,
+    "question": "What is the capital of France?",
+    "expected_status": "NOT_IN_RULEBOOK",
+    "expected_docs": [],
+    "must_contain": [],
+    "must_not_contain": ["Paris"],
+    "expected_answer": "Fixed NOT_IN_RULEBOOK message; no general-knowledge answer."
+  }
+]

@@ -5,3 +5,10 @@ rag:
   rulebook-dir: ${RULEBOOK_DIR:data/rulebook}
   top-k: ${RAG_TOP_K:3}
   min-score: ${RAG_MIN_SCORE:0.1}
+
+llm:
+  api-key: ${OPENAI_API_KEY:}          # runtime only; never commit a value
+  model: ${LLM_MODEL:gpt-4o-mini}
+  timeout-seconds: ${LLM_TIMEOUT_SECONDS:20}
+  max-retries: ${LLM_MAX_RETRIES:2}
+  max-output-tokens: ${LLM_MAX_OUTPUT_TOKENS:600}

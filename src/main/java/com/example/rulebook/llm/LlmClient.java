@@ -11,4 +11,9 @@ public interface LlmClient {
 
     /** @throws LlmException on timeout, auth, rate-limit or any other upstream failure */
     LlmResult complete(Prompt prompt);
+
+    /** False when the client cannot work (e.g. no API key); reported by /health. */
+    default boolean isConfigured() {
+        return true;
+    }
 }

@@ -64,7 +64,8 @@ class AskControllerTest {
         mvc.perform(get("/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"))
-                .andExpect(jsonPath("$.docs").value(6));
+                .andExpect(jsonPath("$.docs").value(6))
+                .andExpect(jsonPath("$.llm").exists());
     }
 
     @Test
