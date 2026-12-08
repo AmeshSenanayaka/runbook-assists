@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -25,6 +26,8 @@ public final class RulebookLoader {
             Pattern.compile("SUPERSEDES\\s+version\\s+([\\w-]+)", Pattern.CASE_INSENSITIVE);
     /** Split after . ! ? when followed by whitespace and a capital — keeps "0.45" and "£0.10" intact. */
     private static final Pattern SENTENCE_BREAK = Pattern.compile("(?<=[.!?])\\s+(?=[A-Z])");
+    private static final Pattern PARAGRAPH_BREAK = Pattern.compile("\\n\\s*\\n");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     private RulebookLoader() {}
 
@@ -79,11 +82,16 @@ public final class RulebookLoader {
                 .orElse(d);
     }
 
-    /** One chunk per sentence of the body (the "#" title line is metadata, not a chunk). */
+    /**
+     * One chunk per sentence of the body (the "#" title line is metadata, not a chunk).
+     * Lines are joined into paragraphs first so a sentence wrapped over two lines stays one chunk;
+     * chunk text therefore matches the doc only after whitespace normalisation.
+     */
     private static List<Chunk> chunk(RulebookDoc d) {
-        return d.text().lines()
-                .map(String::strip)
-                .filter(l -> !l.isEmpty() && !l.startsWith("#"))
+        String body = d.text().lines().filter(l -> !l.strip().startsWith("#")).collect(Collectors.joining("\n"));
+        return PARAGRAPH_BREAK.splitAsStream(body)
+                .map(p -> WHITESPACE.matcher(p).replaceAll(" ").strip())
+                .filter(p -> !p.isEmpty())
                 .flatMap(SENTENCE_BREAK::splitAsStream)
                 .map(String::strip)
                 .filter(s -> !s.isEmpty())
