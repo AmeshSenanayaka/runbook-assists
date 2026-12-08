@@ -1,0 +1,17 @@
+# Build output
+target/
+*.class
+*.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Secrets / local env
+.env
+.env.*
+*.pem
+
+# Claude Code local settings
+.claude/settings.local.json
