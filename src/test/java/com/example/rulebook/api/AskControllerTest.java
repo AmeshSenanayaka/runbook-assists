@@ -40,6 +40,31 @@ class AskControllerTest {
     }
 
     @Test
+    void adviceQuestionIsRefused() throws Exception {
+        mvc.perform(post("/ask").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"Should I buy LSEG shares before results?\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REFUSED"))
+                .andExpect(jsonPath("$.citations").isEmpty());
+    }
+
+    @Test
+    void offTopicQuestionIsNotInRulebook() throws Exception {
+        mvc.perform(post("/ask").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"What is the capital of France?\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NOT_IN_RULEBOOK"))
+                .andExpect(jsonPath("$.citations").isEmpty());
+    }
+
+    @Test
+    void missingQuestionFieldIs400() throws Exception {
+        mvc.perform(post("/ask").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("question: must not be blank"));
+    }
+
+    @Test
     void blankQuestionIs400() throws Exception {
         mvc.perform(post("/ask").contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"  \"}"))
                 .andExpect(status().isBadRequest())

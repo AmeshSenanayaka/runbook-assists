@@ -62,9 +62,22 @@ class RulebookLoaderTest {
         assertThat(rb.chunks()).extracting(Chunk::text)
                 .contains("The closing auction runs from 16:30 to 16:35.",
                         "Standard execution fee: 0.45 basis points per trade value, minimum £0.10 per trade.");
-        assertThat(rb.chunks()).allSatisfy(c -> assertThat(rb.doc(c.docId()).text()).contains(c.text()));
+        assertThat(rb.chunks()).allSatisfy(
+                c -> assertThat(normalise(rb.doc(c.docId()).text())).contains(c.text()));
         // the title line is not a chunk
         assertThat(rb.chunks()).noneSatisfy(c -> assertThat(c.text()).startsWith("#"));
+    }
+
+    @Test
+    void sentenceWrappedOverTwoLinesIsOneChunk() throws Exception {
+        Rulebook rb = RulebookLoader.load(DATA);
+        assertThat(rb.chunks()).extracting(Chunk::text).contains(
+                "If a trade would execute at a price more than the static threshold away from the reference price, "
+                        + "continuous trading in that instrument is suspended and a 5-minute auction call period begins.");
+    }
+
+    private static String normalise(String s) {
+        return s.replaceAll("\\s+", " ");
     }
 
     @Test

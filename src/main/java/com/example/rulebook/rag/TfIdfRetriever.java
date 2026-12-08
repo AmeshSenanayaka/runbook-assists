@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -26,20 +27,29 @@ public class TfIdfRetriever {
             "what", "when", "how", "which", "who", "does", "do", "can", "i", "my", "me", "we", "you", "it",
             "this", "that", "with", "from", "as", "if", "than", "there", "must", "should", "will", "today");
 
+    private static final Pattern TITLE_BOILERPLATE = Pattern.compile(
+            "^\\s*Rulebook\\s+RB-\\d+\\s*:|\\(version\\s+[\\w-]+\\)|—\\s*SUPERSEDES.*$", Pattern.CASE_INSENSITIVE);
+
     private final List<Chunk> chunks;
     private final List<Map<String, Double>> vectors = new ArrayList<>();
     private final Map<String, Double> idf = new HashMap<>();
     private final int topK;
+    private final double minScore;
 
-    public TfIdfRetriever(Rulebook rulebook, int topK) {
+    /** @param minScore hits scoring below this (cosine, 0..1) are dropped — the "not in rulebook" threshold */
+    public TfIdfRetriever(Rulebook rulebook, int topK, double minScore) {
         if (topK < 1) {
             throw new IllegalArgumentException("topK must be >= 1, was " + topK);
         }
+        if (minScore < 0 || minScore > 1) {
+            throw new IllegalArgumentException("minScore must be in [0,1], was " + minScore);
+        }
         this.topK = topK;
+        this.minScore = minScore;
         this.chunks = rulebook.chunks();
 
         List<Set<String>> chunkTerms = chunks.stream()
-                .map(c -> tokenize(rulebook.doc(c.docId()).title() + " " + c.text()))
+                .map(c -> tokenize(topic(rulebook.doc(c.docId()).title()) + " " + c.text()))
                 .toList();
         Map<String, Integer> df = new HashMap<>();
         chunkTerms.forEach(terms -> terms.forEach(t -> df.merge(t, 1, Integer::sum)));
@@ -52,7 +62,20 @@ public class TfIdfRetriever {
         return topK;
     }
 
-    /** Top-k chunks with a positive score, best first. Empty if nothing in the rulebook matches. */
+    public double minScore() {
+        return minScore;
+    }
+
+    /**
+     * Topic words of a title, without the boilerplate every title shares
+     * ("Rulebook RB-01:", "(version 2024-03)", "— SUPERSEDES ...") — otherwise any question
+     * mentioning "rulebook" or "version" would score above zero against every chunk.
+     */
+    static String topic(String title) {
+        return TITLE_BOILERPLATE.matcher(title).replaceAll(" ").strip();
+    }
+
+    /** Top-k chunks scoring at least minScore (and above zero), best first. Empty if nothing in the rulebook matches. */
     public List<ScoredChunk> search(String query) {
         Map<String, Double> q = weigh(tokenize(query));
         if (q.isEmpty()) {
@@ -61,7 +84,7 @@ public class TfIdfRetriever {
         List<ScoredChunk> scored = new ArrayList<>();
         for (int i = 0; i < chunks.size(); i++) {
             double s = cosine(q, vectors.get(i));
-            if (s > 0) {
+            if (s > 0 && s >= minScore) {
                 scored.add(new ScoredChunk(chunks.get(i), s));
             }
         }

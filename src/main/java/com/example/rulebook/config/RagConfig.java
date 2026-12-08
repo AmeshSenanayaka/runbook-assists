@@ -30,6 +30,6 @@ public class RagConfig {
     @Bean
     public TfIdfRetriever retriever(Rulebook rulebook, RagProperties props) {
         log.info("event=retriever_ready topK={} minScore={}", props.topK(), props.minScore());
-        return new TfIdfRetriever(rulebook, props.topK());
+        return new TfIdfRetriever(rulebook, props.topK(), props.minScore());
     }
 }
