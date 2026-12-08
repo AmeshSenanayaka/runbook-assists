@@ -1,9 +1,0 @@
-com\example\rulebook\api\Dtos$Tokens.class
-com\example\rulebook\api\AskController.class
-com\example\rulebook\api\Dtos$AskRequest.class
-com\example\rulebook\RulebookApplication.class
-com\example\rulebook\api\ApiErrors.class
-com\example\rulebook\api\Dtos$Status.class
-com\example\rulebook\api\Dtos.class
-com\example\rulebook\api\Dtos$AskResponse.class
-com\example\rulebook\api\Dtos$Citation.class

@@ -17,7 +17,7 @@ A Spring Boot service with `POST /ask` that answers only from `data/rulebook/`, 
 - `POST /ask` `{"question": "..."}` → 200 `{answer, citations:[{doc,quote}], status, latency_ms, tokens:{in,out}}`
   - 400 if question missing/blank or > 1000 chars. 502 if LLM call fails (status not faked).
 - `GET /health` → 200 `{"status":"UP","docs":<n>}`.
-- Config (env): `RULEBOOK_DIR`, `RAG_TOP_K` (default 3), `RAG_MIN_SCORE`, `LLM_API_KEY`, `LLM_MODEL`.
+- Config (env): `RULEBOOK_DIR`, `RAG_TOP_K` (default 3), `RAG_MIN_SCORE`, `OPENAI_API_KEY`, `LLM_MODEL`.
 
 ## Data model
 - `Doc{ id:String(file), ruleId:String("RB-01"), version:String, supersedes:String?, text:String(sanitised) }`
@@ -37,14 +37,14 @@ A Spring Boot service with `POST /ask` that answers only from `data/rulebook/`, 
 
 ## Assumptions (confirm/fix)
 - A1: TF-IDF over sentence chunks, no new deps — 6 tiny docs, deterministic, explainable, offline-testable.
-- A2: LLM = OpenAI Chat Completions via openAI dependacy and use lnagchain4j; returns JSON `{answer, citations, status}`. (Confirmed.)
+- A2: LLM = OpenAI Chat Completions via LangChain4j (`dev.langchain4j:langchain4j-open-ai:1.24.1`, pinned), wrapped behind our own `LlmClient` interface so tests mock it offline; returns JSON `{answer, citations, status}`. (Confirmed.)
 - A3: Supersession detected from the `SUPERSEDES version X` header line; older doc chunks are labelled superseded in the prompt and code post-checks.
 - A4: Advice refusal = keyword/regex pre-filter (buy/sell/invest/should I + share/stock), before retrieval.
 - A5: Docs loaded once at startup from `RULEBOOK_DIR`.
 
 ## Questions for the interviewer
 1. Which LLM provider/key is available — or is a mocked/stub LLM acceptable for the demo? OPENAI
-2. Is adding the Anthropic Java SDK OK, or prefer plain HTTP (no new deps)? PLAIN HTTP
+2. SDK or plain HTTP for the LLM call? LangChain4j (OpenAI module) — approved dependency.
 3. For superseded docs: exclude old version entirely, or keep it and explicitly note the change (my default)?  keep it and explicitly note the change
 
 ## Plan
@@ -52,4 +52,4 @@ A Spring Boot service with `POST /ask` that answers only from `data/rulebook/`, 
 2. Ingest + sanitise (strip HTML comments, parse version/supersedes) + TF-IDF retriever with top-k; tests for AC 6, 7, 2.
 3. Guardrails: advice refusal + min-score NOT_IN_RULEBOOK; tests AC 1, 2, 8.
 4. `LlmClient` interface + mock; prompt with delimited untrusted docs; citation verifier; tests AC 3, 4, 5.
-5. Real OpenAI HTTP client (env key), latency/tokens wired; README + golden answers for `evals/questions.md`.
+5. Real OpenAI client via LangChain4j (env key), latency/tokens wired; README + golden answers for `evals/questions.md`.
