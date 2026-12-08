@@ -23,7 +23,8 @@ class AskControllerTest {
     void healthIsUp() throws Exception {
         mvc.perform(get("/health"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.docs").value(6));
     }
 
     @Test
