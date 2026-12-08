@@ -4,6 +4,7 @@ import com.example.rulebook.api.Dtos.AskRequest;
 import com.example.rulebook.api.Dtos.AskResponse;
 import com.example.rulebook.api.Dtos.Status;
 import com.example.rulebook.api.Dtos.Tokens;
+import com.example.rulebook.rag.Rulebook;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
@@ -15,9 +16,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class AskController {
 
+    private final Rulebook rulebook;
+
+    public AskController(Rulebook rulebook) {
+        this.rulebook = rulebook;
+    }
+
     @GetMapping("/health")
     public Map<String, Object> health() {
-        return Map.of("status", "UP");
+        return Map.of("status", "UP", "docs", rulebook.docs().size());
     }
 
     @PostMapping("/ask")
