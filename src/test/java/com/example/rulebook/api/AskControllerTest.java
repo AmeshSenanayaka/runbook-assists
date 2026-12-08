@@ -5,11 +5,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+import com.example.rulebook.llm.LlmClient;
+import com.example.rulebook.llm.LlmClient.LlmResult;
+import com.example.rulebook.llm.LlmException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
@@ -18,6 +26,38 @@ class AskControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    @MockitoBean
+    LlmClient llm; // offline: no real model in tests
+
+    @BeforeEach
+    void cannedAnswer() {
+        when(llm.complete(any())).thenReturn(new LlmResult("""
+                {"status":"ANSWERED","answer":"At least 5 years.",
+                 "citations":[{"doc":"RB-05-member-conduct.md",
+                               "quote":"Members must keep order records for at least 5 years"}]}
+                """, 300, 20));
+    }
+
+    @Test
+    void rulebookQuestionIsAnsweredEndToEnd() throws Exception {
+        mvc.perform(post("/ask").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"How long must order records be kept?\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ANSWERED"))
+                .andExpect(jsonPath("$.citations[0].doc").value("RB-05-member-conduct.md"))
+                .andExpect(jsonPath("$.tokens.in").value(300))
+                .andExpect(jsonPath("$.tokens.out").value(20));
+    }
+
+    @Test
+    void llmFailureIs502WithoutLeakingDetails() throws Exception {
+        when(llm.complete(any())).thenThrow(new LlmException("upstream said: key sk-secret invalid", null));
+        mvc.perform(post("/ask").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"How long must order records be kept?\"}"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error").value("The answering service is unavailable. Please try again."));
+    }
 
     @Test
     void healthIsUp() throws Exception {
